@@ -1,5 +1,5 @@
 var S = { works: [], machines: [], logs: [], fuel: [] };
-var tab = "time", work = null, armed = null, editId = null, editFuelId = null, repDate = "";
+var tab = "setup", work = null, armed = null, editId = null, editFuelId = null, repDate = "";
 var DEF = { id: "main", name: "المشروع الرئيسي", ended: "" };
 
 function works() { return S.works.length ? S.works : [DEF]; }
@@ -25,15 +25,19 @@ function hm(m) { return Math.floor(m / 60) + " س و " + pad(m % 60) + " د"; }
 function hmShort(m) { return Math.floor(m / 60) + ":" + pad(m % 60); }
 function num(n) { return (Math.round(n * 100) / 100).toLocaleString("en-US"); }
 function mname(id) {
-  var m = S.machines.find(function(x) { return x.id === id; });
-  return m ? m.name : "آلية محذوفة";
+  for (var i = 0; i < S.machines.length; i++) {
+    if (S.machines[i].id === id) return S.machines[i].name;
+  }
+  return "آلية محذوفة";
 }
 
 function say(t) {
-  $("msg").textContent = t;
-  $("msg").hidden = false;
+  var el = $("msg");
+  if (!el) return;
+  el.textContent = t;
+  el.hidden = false;
   clearTimeout(say.t);
-  say.t = setTimeout(function() { $("msg").hidden = true; }, 3000);
+  say.t = setTimeout(function() { el.hidden = true; }, 3000);
 }
 
 function span(date, from, to) {
@@ -45,12 +49,16 @@ function span(date, from, to) {
 
 function load() {
   try {
-    var d = JSON.parse(localStorage.getItem("kousey_db") || "{}");
-    if (d.works) S.works = d.works;
-    if (d.machines) S.machines = d.machines;
-    if (d.logs) S.logs = d.logs;
-    if (d.fuel) S.fuel = d.fuel;
+    var raw = localStorage.getItem("kousey_db");
+    if (raw) {
+      var d = JSON.parse(raw);
+      if (d.works) S.works = d.works;
+      if (d.machines) S.machines = d.machines;
+      if (d.logs) S.logs = d.logs;
+      if (d.fuel) S.fuel = d.fuel;
+    }
   } catch (e) {}
+  if (S.machines.length > 0) tab = "time";
 }
 
 function save() {
@@ -60,16 +68,32 @@ function save() {
 function put(k, rec) {
   var id = rec.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 5));
   rec.id = id;
-  S[k] = S[k].filter(function(x) { return x.id !== id; }).concat([rec]);
+  var next = [];
+  for (var i = 0; i < S[k].length; i++) {
+    if (S[k][i].id !== id) next.push(S[k][i]);
+  }
+  next.push(rec);
+  S[k] = next;
   save();
   render();
   return id;
 }
 
 function drop(k, id) {
-  S[k] = S[k].filter(function(x) { return x.id !== id; });
+  var next = [];
+  for (var i = 0; i < S[k].length; i++) {
+    if (S[k][i].id !== id) next.push(S[k][i]);
+  }
+  S[k] = next;
   save();
   render();
+}
+
+function findById(arr, id) {
+  for (var i = 0; i < arr.length; i++) {
+    if (arr[i].id === id) return arr[i];
+  }
+  return null;
 }
 
 function totals(wid, fd) {
@@ -78,38 +102,44 @@ function totals(wid, fd) {
     if (!out[id]) out[id] = { id: id, days: {}, min: 0, lit: 0 };
     return out[id];
   }
-  S.logs.forEach(function(l) {
+  for (var i = 0; i < S.logs.length; i++) {
+    var l = S.logs[i];
     if (l.work === wid && l.end && (!fd || day(l.start) === fd)) {
       var t = get(l.machine);
       t.min += mins(l);
       t.days[day(l.start)] = true;
     }
-  });
-  S.fuel.forEach(function(f) {
+  }
+  for (var j = 0; j < S.fuel.length; j++) {
+    var f = S.fuel[j];
     if (f.work === wid && (!fd || f.date === fd)) {
       get(f.machine).lit += f.liters;
     }
-  });
-  return Object.keys(out).map(function(id) {
-    var t = out[id];
-    return {
-      id: id,
-      name: mname(id),
-      days: Object.keys(t.days).length,
-      min: t.min,
-      lit: t.lit,
-      rate: t.min > 0 ? t.lit / (t.min / 60) : null
-    };
-  });
+  }
+  var res = [];
+  for (var key in out) {
+    if (out.hasOwnProperty(key)) {
+      var item = out[key];
+      res.push({
+        id: key,
+        name: mname(key),
+        days: Object.keys(item.days).length,
+        min: item.min,
+        lit: item.lit,
+        rate: item.min > 0 ? item.lit / (item.min / 60) : null
+      });
+    }
+  }
+  return res;
 }
 
 function render() {
   var ws = works();
-  if (!ws.some(function(w) { return w.id === work; })) {
-    var active = ws.find(function(w) { return !w.ended; });
-    work = (active || ws[0]).id;
+  var W = findById(ws, work);
+  if (!W) {
+    W = ws[0];
+    work = W.id;
   }
-  var W = ws.find(function(w) { return w.id === work; });
 
   $("workbar").innerHTML = '<select id="work">' + ws.map(function(w) {
     return '<option value="' + esc(w.id) + '" ' + (w.id === work ? "selected" : "") + '>' + esc(w.name) + (w.ended ? " (منتهٍ)" : "") + '</option>';
@@ -140,7 +170,10 @@ function render() {
   } else if (tab === "time") {
     if (!W.ended) {
       h = '<h2>العدّاد المباشر</h2>' + S.machines.map(function(m) {
-        var r = S.logs.find(function(l) { return l.machine === m.id && !l.end; });
+        var r = null;
+        for (var k = 0; k < S.logs.length; k++) {
+          if (S.logs[k].machine === m.id && !S.logs[k].end) { r = S.logs[k]; break; }
+        }
         var other = r && r.work !== work;
         var paused = r && r.pausedAt;
         var st = "متوقفة";
@@ -158,7 +191,7 @@ function render() {
         return '<div class="card"><div class="row"><div><b>' + esc(m.name) + '</b><div class="' + (r && !paused ? "run" : "mut") + '">' + st + '</div></div>' + actions + '</div></div>';
       }).join("");
 
-      var e = editId ? S.logs.find(function(x) { return x.id === editId; }) : null;
+      var e = editId ? findById(S.logs, editId) : null;
       h += '<h2>' + (e ? "تعديل سجل" : "إدخال يدوي") + '</h2><div class="card">' +
            '<label>الآلية<select id="lm">' + S.machines.map(function(m) {
              return '<option value="' + esc(m.id) + '" ' + (e && e.machine === m.id ? "selected" : "") + '>' + esc(m.name) + '</option>';
@@ -181,16 +214,10 @@ function render() {
     }).join("") : '<p class="mut">لا توجد سجلات بعد.</p>');
   } else if (tab === "fuel") {
     if (!W.ended) {
-      var ef = editFuelId ? S.fuel.find(function(x) { return x.id === editFuelId; }) : null;
+      var ef = editFuelId ? findById(S.fuel, editFuelId) : null;
       h = '<h2>' + (ef ? "تعديل الوقود" : "تسجيل الوقود") + '</h2><div class="card">' +
           '<label>الآلية<select id="fm">' + S.machines.map(function(m) {
             return '<option value="' + esc(m.id) + '" ' + (ef && ef.machine === m.id ? "selected" : "") + '>' + esc(m.name) + '</option>';
           }).join("") + '</select></label>' +
           '<div class="row"><label>التاريخ<input id="fd" type="date" value="' + (ef ? ef.date : day(Date.now())) + '"></label>' +
           '<label>الكمية (لتر)<input id="fl" type="number" min="0" step="any" value="' + (ef ? ef.liters : "") + '"></label>' +
-          '<label>الوصل<input id="fr" value="' + esc(ef ? ef.receipt : "") + '"></label></div>' +
-          '<div class="row"><button class="p" data-act="addfuel">' + (ef ? "حفظ التعديل" : "تسجيل الوقود") + '</button>' +
-          (ef ? '<button data-act="canceledit">إلغاء</button>' : '') + '</div></div>';
-    }
-    var fList = S.fuel.filter(function(f) { return f.work === work; }).sort(function(a, b) { return b.date.localeCompare(a.date); });
-    h += '<h2>سجل المحروقات</h2>' + (fList.length ? fList.map(function(f) {
