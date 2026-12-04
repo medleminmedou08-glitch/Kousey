@@ -21,7 +21,10 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Prepare web directory & Capacitor
         run: |
@@ -29,14 +32,15 @@ jobs:
           cp index.html style.css app.js manifest.webmanifest sw.js icon-192.png icon-512.png www/
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "سجل الآليات" "com.medlemin.kousey" --web-dir www
+          npx cap init "Kousey" "com.medlemin.kousey" --web-dir www
           npx cap add android
+          sed -i 's/<string name="app_name">Kousey<\/string>/<string name="app_name">سجل الآليات<\/string>/g' android/app/src/main/res/values/strings.xml
 
       - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
