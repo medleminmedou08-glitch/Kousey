@@ -15,7 +15,15 @@ const hmShort = m => Math.floor(m / 60) + ":" + pad(m % 60);
 const num = n => (Math.round(n * 100) / 100).toLocaleString("en-US");
 const mname = id => S.machines.find(m => m.id === id)?.name || "آلية محذوفة";
 
-function say(t) { $("msg").textContent = t; $("msg").hidden = false; clearTimeout(say.t); say.t = setTimeout(() => $("msg").hidden = true, 3500); }
+function say(t) {
+  const el = $("msg");
+  if (!el) return;
+  el.textContent = t;
+  el.hidden = false;
+  clearTimeout(say.t);
+  say.t = setTimeout(() => { el.hidden = true; }, 3500);
+}
+
 function span(date, from, to) {
   const s = new Date(date + "T" + from).getTime();
   let e = new Date(date + "T" + to).getTime();
@@ -26,17 +34,30 @@ function span(date, from, to) {
 function load() {
   try {
     const data = JSON.parse(localStorage.getItem("kousey_db") || "{}");
-    Object.assign(S, data);
-    if (!Array.isArray(S.fuel)) S.fuel = [];
+    if (Array.isArray(data.works)) S.works = data.works;
+    if (Array.isArray(data.machines)) S.machines = data.machines;
+    if (Array.isArray(data.logs)) S.logs = data.logs;
+    if (Array.isArray(data.fuel)) S.fuel = data.fuel;
   } catch (e) {}
 }
-function save() { localStorage.setItem("kousey_db", JSON.stringify(S)); }
+
+function save() {
+  try { localStorage.setItem("kousey_db", JSON.stringify(S)); } catch (e) {}
+}
+
 function put(kind, rec) {
   const key = rec.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   S[kind] = S[kind].filter(x => x.id !== key).concat({ ...rec, id: key });
-  save(); render(); return key;
+  save();
+  render();
+  return key;
 }
-function drop(kind, id) { S[kind] = S[kind].filter(x => x.id !== id); save(); render(); }
+
+function drop(kind, id) {
+  S[kind] = S[kind].filter(x => x.id !== id);
+  save();
+  render();
+}
 
 function totals(wid, filterDate = "") {
   const out = {};
@@ -178,10 +199,3 @@ function render() {
           <button class="del" data-act="del" data-kind="fuel" data-id="${esc(f.id)}">${armed === "fuel" + f.id ? "تأكيد" : "حذف"}</button>
         </div>`}
       </div>
-    </div>`).join("") || '<p class="mut">لا يوجد وقود مسجل بعد.</p>');
-  } else {
-    const T = totals(work, repDate);
-    const totalMin = T.reduce((a, b) => a + b.min, 0);
-    const totalLit = T.reduce((a, b) => a + b.lit, 0);
-
-    h = `<div class="card">
