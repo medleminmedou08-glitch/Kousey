@@ -28,7 +28,9 @@ jobs:
           npm install -g cordova
           cordova create app com.kousey.fleet "قصي"
           rm -rf app/www/*
-          cp index.html app.js app/www/
+          mkdir -p app/www/js
+          cp index.html app/www/index.html
+          cp app.js app/www/js/index.js
           if [ -f "logo.png" ]; then
             cp logo.png app/www/logo.png
             cp logo.png app/icon.png
