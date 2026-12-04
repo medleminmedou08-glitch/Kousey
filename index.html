@@ -1,23 +1,29 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>سجل الآليات والمحروقات</title>
-<meta name="theme-color" content="#f2b705">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>قصي - مواقيت الآليات</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="wrap">
-  <h1>سجل الآليات والمحروقات</h1>
-  <div id="note" class="mut">جارٍ تحميل البيانات…</div>
-  <div class="row" id="workbar"></div>
+  <header>
+    <div class="brand">
+      <img src="logo.png" alt="قصي" class="logo">
+      <div>
+        <h1>قصي</h1>
+        <span class="sub">لاحتساب مواقيت الآليات والأشغال</span>
+      </div>
+    </div>
+    <div id="workbar"></div>
+  </header>
+
+  <nav id="nav"></nav>
+
+  <div id="msg" hidden></div>
+
   <main id="view"></main>
-</div>
-<div id="msg" role="status" hidden></div>
-<nav id="nav"></nav>
-<script src="app.js"></script>
+
+  <script src="app.js"></script>
 </body>
 </html>
