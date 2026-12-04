@@ -2,12 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: gap: 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src *; img-src 'self' data: content:;">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>قصي</title>
   <style>
     :root { --bg:#f1f5f9; --card:#fff; --fg:#0f172a; --mut:#64748b; --pri:#0b2e59; --gold:#f59e0b; --run:#15803d; --warn:#d97706; --del:#dc2626; --line:#cbd5e1; }
-    * { box-sizing:border-box; font-family:system-ui, sans-serif; }
+    * { box-sizing:border-box; font-family:sans-serif; }
     body { margin:0; background:var(--bg); color:var(--fg); padding-bottom:40px; }
     header { background:var(--pri); color:#fff; padding:14px; border-bottom:3px solid var(--gold); }
     .brand { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
@@ -18,7 +17,7 @@
     #workbar select option { background:var(--pri); color:#fff; }
     nav { display:flex; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:10; }
     nav button { flex:1; padding:12px 4px; border:none; background:none; font-weight:bold; color:var(--mut); border-bottom:3px solid transparent; font-size:.9rem; }
-    nav button[aria-current="true"] { color:var(--pri); border-bottom-color:var(--gold); background:#f8fafc; }
+    nav button.active { color:var(--pri); border-bottom-color:var(--gold); background:#f8fafc; }
     main { padding:12px; max-width:600px; margin:auto; }
     h2 { font-size:1rem; margin:16px 0 8px; color:var(--pri); border-right:4px solid var(--gold); padding-right:8px; }
     .card { background:var(--card); border:1px solid #e2e8f0; border-radius:10px; padding:12px; margin-bottom:10px; }
@@ -34,7 +33,7 @@
     .run { color:var(--run); font-weight:bold; font-size:.85rem; }
     .warn { color:var(--warn); font-weight:bold; font-size:.85rem; }
     .big { font-size:1.5rem; font-weight:900; color:var(--pri); }
-    #msg { background:var(--pri); color:#fff; border-right:4px solid var(--gold); text-align:center; padding:10px; position:fixed; bottom:16px; left:16px; right:16px; border-radius:8px; z-index:99; }
+    #msg { background:var(--pri); color:#fff; border-right:4px solid var(--gold); text-align:center; padding:10px; position:fixed; bottom:16px; left:16px; right:16px; border-radius:8px; z-index:99; display:none; }
     table { width:100%; border-collapse:collapse; font-size:.85rem; text-align:right; }
     th, td { padding:8px 6px; border-bottom:1px solid #e2e8f0; }
     th { background:#f8fafc; color:var(--pri); }
@@ -51,15 +50,16 @@
   </header>
 
   <nav id="nav">
-    <button data-act="tab" data-id="time" aria-current="true">المواقيت</button>
-    <button data-act="tab" data-id="fuel">الوقود</button>
-    <button data-act="tab" data-id="report">التقارير</button>
-    <button data-act="tab" data-id="setup">الآليات</button>
+    <button id="t-time" onclick="setTab('time')">المواقيت</button>
+    <button id="t-fuel" onclick="setTab('fuel')">الوقود</button>
+    <button id="t-report" onclick="setTab('report')">التقارير</button>
+    <button id="t-setup" class="active" onclick="setTab('setup')">الآليات</button>
   </nav>
 
-  <div id="msg" hidden></div>
+  <div id="msg"></div>
   <main id="view"></main>
 
+  <script src="cordova.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
